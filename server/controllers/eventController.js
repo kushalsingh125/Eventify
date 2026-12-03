@@ -10,7 +10,7 @@ exports.getEvents = async (req, res) => {
         res.json(events);
     } catch (error) {
         res.status(500).json({ message: 'Server Error', error: error.message });
-    }
+    }  
 };
 
 exports.getEventById = async (req, res) => {
@@ -46,7 +46,11 @@ exports.createEvent = async (req, res) => {
 
 exports.updateEvent = async (req, res) => {
     try {
-        const event = await Event.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        const event = await Event.findByIdAndUpdate(
+    req.params.id,
+    req.body,
+    { returnDocument: 'after' }
+);
         if (!event) return res.status(404).json({ message: 'Event not found' });
         res.json(event);
     } catch (error) {

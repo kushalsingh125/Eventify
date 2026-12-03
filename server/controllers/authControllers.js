@@ -139,11 +139,11 @@ exports.verifyOtp = async (req, res) => {
       });
     }
 
-    const user = await User.findOneAndUpdate(
-      { email },
-      { isVerified: true },
-      { new: true }
-    );
+   const user = await User.findOneAndUpdate(
+    { email },
+    { isVerified: true },
+    { returnDocument: 'after' }
+);
 
     await OTP.deleteOne({ _id: validOTP._id });
 

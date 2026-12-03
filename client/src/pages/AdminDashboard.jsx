@@ -129,12 +129,12 @@ const AdminDashboard = () => {
 
     return (
         <div className="max-w-7xl mx-auto">
-            <div className="bg-black text-white rounded-2xl p-6 sm:p-8 mb-8 shadow-lg flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
+            <div className="bg-slate-800 text-white rounded-2xl p-6 sm:p-8 mb-8 shadow-lg flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
                 <div className="mb-6">
   <h1 className="text-3xl font-bold">
     Welcome back,<br /> Kushal Singh Chandrawat
   </h1>
-  <p className="text-gray-500 mt-1">
+  <p className="text-gray-300 mt-1">
     Admin Panel · Eventify
   </p>
 </div>
