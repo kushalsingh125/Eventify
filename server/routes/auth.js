@@ -3,12 +3,10 @@ const router = express.Router();
 
 const {
   registerUser,
-  loginUser,
-  verifyOtp
+  loginUser
 } = require('../controllers/authControllers');
 
 router.post('/register', registerUser);
 router.post('/login', loginUser);
-router.post('/verify-otp', verifyOtp);
 
 module.exports = router;

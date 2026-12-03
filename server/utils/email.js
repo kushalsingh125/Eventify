@@ -1,33 +1,37 @@
-const dotenv = require('dotenv');
+require('dotenv').config();
+const { Resend } = require('resend');
 
-dotenv.config();
-const email = process.env.EMAIL_USER?.trim();
-const password = process.env.EMAIL_PASS?.replace(/\s/g, '');
-const nodemailer = require('nodemailer');
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-console.log('Email loaded:', email);
-console.log('Password exists:', !!password);
-console.log('Password length:', password?.length);
-
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: {
-        user: email,
-        pass: password
+const sendEmail = async ({ to, subject, html }) => {
+    if (!process.env.RESEND_API_KEY) {
+        throw new Error('RESEND_API_KEY is missing');
     }
-});
 
-transporter.verify()
-    .then(() => console.log('SMTP CONNECTED SUCCESSFULLY'))
-    .catch(err => console.log('SMTP ERROR:', err.message));
+    const from = process.env.EMAIL_FROM;
+
+    if (!from) {
+        throw new Error('EMAIL_FROM is missing');
+    }
+
+    const { data, error } = await resend.emails.send({
+        from,
+        to,
+        subject,
+        html
+    });
+
+    if (error) {
+        throw new Error(error.message || 'Resend email failed');
+    }
+
+    return data;
+};
 
 // Booking confirmation email
 const sendBookingEmail = async (userEmail, userName, eventTitle) => {
     try {
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
+        await sendEmail({
             to: userEmail,
             subject: `Booking Confirmed: ${eventTitle}`,
             html: `
@@ -35,29 +39,27 @@ const sendBookingEmail = async (userEmail, userName, eventTitle) => {
                 <p>Your booking for <strong>${eventTitle}</strong> is successfully confirmed.</p>
                 <p>Thank you for choosing Eventify.</p>
             `
-        };
+        });
 
-        await transporter.sendMail(mailOptions);
-        console.log('Email sent successfully to', userEmail);
-
+        console.log('Booking email sent to', userEmail);
     } catch (error) {
-        console.error('Error sending booking email:', error);
+        console.error('Error sending booking email:', error.message);
+        throw error;
     }
 };
 
 // OTP email
 const sendOtpEmail = async (userEmail, otp, type) => {
+    const title = type === 'account_verification'
+        ? 'Verify your Eventify Account'
+        : 'Eventify Booking Verification';
+
+    const msg = type === 'account_verification'
+        ? 'Please use the following OTP to verify your new Eventify account.'
+        : 'Please use the following OTP to verify and confirm your event booking.';
+
     try {
-        const title = type === 'account_verification'
-            ? 'Verify your Eventify Account'
-            : 'Eventify Booking Verification';
-
-        const msg = type === 'account_verification'
-            ? 'Please use the following OTP to verify your new Eventify account.'
-            : 'Please use the following OTP to verify and confirm your event booking.';
-
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
+        await sendEmail({
             to: userEmail,
             subject: title,
             html: `
@@ -72,18 +74,15 @@ const sendOtpEmail = async (userEmail, otp, type) => {
                     </p>
                 </div>
             `
-        };
+        });
 
-        await transporter.sendMail(mailOptions);
         console.log(`OTP sent to ${userEmail} for ${type}`);
-
     } catch (error) {
-    console.error('Error sending OTP email:', error.message);
-    throw error;
-}
+        console.error('Error sending OTP email:', error.message);
+        throw error;
+    }
 };
 
-// Export functions
 module.exports = {
     sendBookingEmail,
     sendOtpEmail
