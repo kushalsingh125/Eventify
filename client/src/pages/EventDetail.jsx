@@ -2,17 +2,21 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../utils/axios';
 import { AuthContext } from '../context/AuthContext';
-import { FaCalendarAlt, FaMapMarkerAlt, FaChair, FaMoneyBillWave } from 'react-icons/fa';
+import {
+    FaCalendarAlt,
+    FaMapMarkerAlt,
+    FaChair,
+    FaMoneyBillWave
+} from 'react-icons/fa';
 
 const EventDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useContext(AuthContext);
+
     const [event, setEvent] = useState(null);
     const [loading, setLoading] = useState(true);
     const [bookingLoading, setBookingLoading] = useState(false);
-    const [otp, setOtp] = useState('');
-    const [showOTP, setShowOTP] = useState(false);
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
 
@@ -27,6 +31,7 @@ const EventDetail = () => {
                 setLoading(false);
             }
         };
+
         fetchEvent();
     }, [id]);
 
@@ -35,61 +40,80 @@ const EventDetail = () => {
             navigate('/login');
             return;
         }
+
         setBookingLoading(true);
         setError('');
         setSuccessMsg('');
 
         try {
-            if (!showOTP) {
-                await api.post('/bookings/send-otp');
-                setShowOTP(true);
-                setSuccessMsg('OTP sent to your email. Please verify to confirm booking.');
-            } else {
-    const { data } = await api.post('/bookings', {
-        eventId: event._id,
-        otp
-    });
+            // Booking ab direct hogi, OTP nahi bhejenge
+            const { data } = await api.post('/bookings', {
+                eventId: event._id
+            });
 
-    setShowOTP(false);
+            // Paid event: checkout page par bhejo
+            if (event.ticketPrice > 0) {
+                const bookingId = data.booking?._id || data._id;
 
-    // Paid event: checkout page par bhejo
-    if (event.ticketPrice > 0) {
-        const bookingId = data.booking?._id || data._id;
+                if (!bookingId) {
+                    throw new Error('Booking ID response me nahi mili');
+                }
 
-        if (!bookingId) {
-            throw new Error('Booking ID response me nahi mili');
-        }
-
-        navigate('/checkout', {
-            state: {
-                bookingId,
-                event
+                navigate('/checkout', {
+                    state: {
+                        bookingId,
+                        event
+                    }
+                });
+                return;
             }
-        });
-        return;
-    }
 
-    // Free event: existing booking flow
-    setSuccessMsg('Booking requested! Awaiting admin confirmation.');
-    setEvent({ ...event, availableSeats: event.availableSeats - 1 });
-}
+            // Free event
+            setSuccessMsg('Booking requested! Awaiting admin confirmation.');
+            setEvent({
+                ...event,
+                availableSeats: event.availableSeats - 1
+            });
         } catch (err) {
-        console.log("BOOKING OTP ERROR:", err.response?.data || err.message);
-        alert(err.response?.data?.error || err.response?.data?.message || "Booking failed");
-        }finally {
+            setError(
+                err.response?.data?.error ||
+                err.response?.data?.message ||
+                err.message ||
+                'Booking failed. Please try again.'
+            );
+        } finally {
             setBookingLoading(false);
         }
     };
 
-    if (loading) return <div className="text-center py-20 text-xl font-semibold">Loading...</div>;
-    if (error && !event) return <div className="text-center py-20 text-xl text-red-500">{error || 'Event not found'}</div>;
+    if (loading) {
+        return (
+            <div className="text-center py-20 text-xl font-semibold">
+                Loading...
+            </div>
+        );
+    }
+
+    if (error && !event) {
+        return (
+            <div className="text-center py-20 text-xl text-red-500">
+                {error || 'Event not found'}
+            </div>
+        );
+    }
+
+    if (!event) return null;
 
     const isSoldOut = event.availableSeats <= 0;
 
     return (
         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden mt-8">
             {event.image ? (
-                <img src={event.image} alt={event.title} className="w-full h-80 object-cover" />
+                <img
+                    src={event.image}
+                    alt={event.title}
+                    className="w-full h-80 object-cover"
+                />
             ) : (
                 <div className="w-full h-64 bg-gray-900 flex items-center justify-center text-white/50 text-6xl font-black uppercase tracking-widest">
                     {event.category}
@@ -102,12 +126,20 @@ const EventDetail = () => {
                         <div className="inline-block bg-gray-200 text-gray-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-3">
                             {event.category}
                         </div>
-                        <h1 className="text-4xl font-extrabold text-gray-900 mb-4">{event.title}</h1>
-                        <p className="text-gray-600 text-lg leading-relaxed mb-6">{event.description}</p>
+
+                        <h1 className="text-4xl font-extrabold text-gray-900 mb-4">
+                            {event.title}
+                        </h1>
+
+                        <p className="text-gray-600 text-lg leading-relaxed mb-6">
+                            {event.description}
+                        </p>
                     </div>
 
                     <div className="bg-gray-50 p-6 rounded-xl border border-gray-100 min-w-[300px] w-full md:w-auto shrink-0 shadow-sm">
-                        <h3 className="text-xl font-bold text-gray-800 mb-6">Booking Details</h3>
+                        <h3 className="text-xl font-bold text-gray-800 mb-6">
+                            Booking Details
+                        </h3>
 
                         <div className="space-y-4 mb-8">
                             <div className="flex items-center gap-4 text-gray-600">
@@ -115,8 +147,16 @@ const EventDetail = () => {
                                     <FaMoneyBillWave />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-gray-400 uppercase">Ticket Price</p>
-                                    <p className="font-bold text-gray-800 text-lg">{event.ticketPrice === 0 ? <span className="text-green-500">Free</span> : `₹${event.ticketPrice}`}</p>
+                                    <p className="text-sm font-semibold text-gray-400 uppercase">
+                                        Ticket Price
+                                    </p>
+                                    <p className="font-bold text-gray-800 text-lg">
+                                        {event.ticketPrice === 0 ? (
+                                            <span className="text-green-500">Free</span>
+                                        ) : (
+                                            `₹${event.ticketPrice}`
+                                        )}
+                                    </p>
                                 </div>
                             </div>
 
@@ -125,9 +165,14 @@ const EventDetail = () => {
                                     <FaChair />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-gray-400 uppercase">Availability</p>
+                                    <p className="text-sm font-semibold text-gray-400 uppercase">
+                                        Availability
+                                    </p>
                                     <p className="font-bold text-gray-800">
-                                        <span className={event.availableSeats < 10 ? 'text-orange-500' : ''}>{event.availableSeats}</span> / {event.totalSeats}
+                                        <span className={event.availableSeats < 10 ? 'text-orange-500' : ''}>
+                                            {event.availableSeats}
+                                        </span>{' '}
+                                        / {event.totalSeats}
                                     </p>
                                 </div>
                             </div>
@@ -137,8 +182,12 @@ const EventDetail = () => {
                                     <FaCalendarAlt />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-gray-400 uppercase">Date</p>
-                                    <p className="font-bold text-gray-800">{new Date(event.date).toLocaleDateString()}</p>
+                                    <p className="text-sm font-semibold text-gray-400 uppercase">
+                                        Date
+                                    </p>
+                                    <p className="font-bold text-gray-800">
+                                        {new Date(event.date).toLocaleDateString()}
+                                    </p>
                                 </div>
                             </div>
 
@@ -147,39 +196,45 @@ const EventDetail = () => {
                                     <FaMapMarkerAlt />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-gray-400 uppercase">Location</p>
-                                    <p className="font-bold text-gray-800">{event.location}</p>
+                                    <p className="text-sm font-semibold text-gray-400 uppercase">
+                                        Location
+                                    </p>
+                                    <p className="font-bold text-gray-800">
+                                        {event.location}
+                                    </p>
                                 </div>
                             </div>
                         </div>
 
-                        {showOTP && (
-                            <div className="mb-4">
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Enter OTP to Confirm</label>
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="6-digit code"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-gray-700 transition shadow-sm font-bold tracking-widest text-center text-lg"
-                                    value={otp}
-                                    onChange={(e) => setOtp(e.target.value)}
-                                    maxLength="6"
-                                />
-                            </div>
-                        )}
-
                         <button
                             onClick={handleBooking}
-                            disabled={isSoldOut || bookingLoading || (showOTP && !otp)}
-                            className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition shadow-lg ${isSoldOut || (successMsg && !showOTP)
-                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                : 'bg-gray-900 hover:bg-black text-white hover:shadow-xl hover:-translate-y-1'
-                                }`}
+                            disabled={isSoldOut || bookingLoading || Boolean(successMsg)}
+                            className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition shadow-lg ${
+                                isSoldOut || successMsg
+                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    : 'bg-gray-900 hover:bg-black text-white hover:shadow-xl hover:-translate-y-1'
+                            }`}
                         >
-                            {bookingLoading ? 'Processing...' : (showOTP ? 'Verify OTP & Confirm' : (successMsg && !showOTP ? 'Request Sent' : (isSoldOut ? 'Sold Out' : 'Confirm Registration')))}
+                            {bookingLoading
+                                ? 'Processing...'
+                                : successMsg
+                                    ? 'Request Sent'
+                                    : isSoldOut
+                                        ? 'Sold Out'
+                                        : 'Confirm Registration'}
                         </button>
-                        {error && <p className="text-red-500 mt-4 text-center font-medium bg-red-50 p-2 rounded">{error}</p>}
-                        {successMsg && <p className="text-green-600 mt-4 text-center font-medium bg-green-50 p-2 rounded">{successMsg}</p>}
+
+                        {error && (
+                            <p className="text-red-500 mt-4 text-center font-medium bg-red-50 p-2 rounded">
+                                {error}
+                            </p>
+                        )}
+
+                        {successMsg && (
+                            <p className="text-green-600 mt-4 text-center font-medium bg-green-50 p-2 rounded">
+                                {successMsg}
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>

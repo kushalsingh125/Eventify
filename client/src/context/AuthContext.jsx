@@ -9,58 +9,51 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         const userInfo = localStorage.getItem('userInfo');
+
         if (userInfo) {
             setUser(JSON.parse(userInfo));
         }
+
         setLoading(false);
     }, []);
 
     const login = async (email, password) => {
-    try {
-        const { data } = await api.post('/auth/login', { email, password });
-
-        setUser(data);
-        localStorage.setItem('userInfo', JSON.stringify(data));
-        localStorage.setItem('token', data.token);
-
-        return data;
-    } catch (error) {
-        console.error("LOGIN ERROR:", error);
-        console.error("SERVER RESPONSE:", error.response?.data);
-        console.error("STATUS CODE:", error.response?.status);
-
-        if (error.response?.data?.needsVerification) {
-            throw error.response.data;
-        }
-
-        throw new Error(
-            error.response?.data?.message ||
-            error.message ||
-            'Login failed. Please try again.'
-        );
-    }
-};
-
-    const register = async (name, email, password) => {
         try {
-            const { data } = await api.post('/auth/register', { name, email, password });
-            return data; // Returns { message, email }
-       } catch (error) {
-    throw error.response?.data?.message
-        || error.response?.data?.error
-        || 'Registration failed';
-}
-    };
+            const { data } = await api.post('/auth/login', { email, password });
 
-    const verifyOTP = async (email, otp) => {
-        try {
-            const { data } = await api.post('/auth/verify-otp', { email, otp });
             setUser(data);
             localStorage.setItem('userInfo', JSON.stringify(data));
             localStorage.setItem('token', data.token);
+
             return data;
         } catch (error) {
-            throw error.response?.data?.message || 'OTP verification failed';
+            throw new Error(
+                error.response?.data?.message ||
+                error.message ||
+                'Login failed. Please try again.'
+            );
+        }
+    };
+
+    const register = async (name, email, password) => {
+        try {
+            const { data } = await api.post('/auth/register', {
+                name,
+                email,
+                password
+            });
+
+            setUser(data);
+            localStorage.setItem('userInfo', JSON.stringify(data));
+            localStorage.setItem('token', data.token);
+
+            return data;
+        } catch (error) {
+            throw new Error(
+                error.response?.data?.message ||
+                error.response?.data?.error ||
+                'Registration failed'
+            );
         }
     };
 
@@ -71,7 +64,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, verifyOTP, logout, loading }}>
+        <AuthContext.Provider value={{ user, login, register, logout, loading }}>
             {!loading && children}
         </AuthContext.Provider>
     );

@@ -1,6 +1,5 @@
 const Payment = require('../models/Payment.js');
 const crypto = require('crypto');
-const { sendBookingEmail } = require('../utils/email');
 const Booking = require('../models/Bookings.js');
 const Event = require('../models/Event');
 
