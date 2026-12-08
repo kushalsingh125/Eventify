@@ -17,6 +17,7 @@ app.use(cors());
 app.use(express.json());
 
 // API Routes
+app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/ai', aiRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
